@@ -354,9 +354,12 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
             goldIcon:SetSize(iconSz, iconSz)
             goldIcon:ClearAllPoints(); goldIcon:SetPoint("LEFT", goldButton, "LEFT", 0, 0)
             goldText:ClearAllPoints(); goldText:SetPoint("LEFT", goldButton, "LEFT", iconSz + gap, 0)
+            -- After a coin icon: as much space as between the bag icon and the gold.
+            local bagGap = 4
+            if ns.CoinIconsShown(ci) then bagGap = 16 end
             local bagW = 0
-            if dg.showBagSpace == true then bagW = (bagText:GetStringWidth() or 0) + 4 end
-            bagText:ClearAllPoints(); bagText:SetPoint("LEFT", goldText, "RIGHT", 4, 0)
+            if dg.showBagSpace == true then bagW = (bagText:GetStringWidth() or 0) + bagGap end
+            bagText:ClearAllPoints(); bagText:SetPoint("LEFT", goldText, "RIGHT", bagGap, 0)
 
             -- Width from the wider format so the frame never grows on hover.
             local moneyW = goldText:GetStringWidth() or 0
