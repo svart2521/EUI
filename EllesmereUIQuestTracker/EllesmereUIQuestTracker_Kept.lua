@@ -214,6 +214,8 @@ local GAP = 10                  -- Blizzard's own spacing between two modules
 local PAD_L, PAD_R = 6, 11      -- the skin's background around Blizzard's tracker
 local PAD_B = 15                -- and under its last module
 local PAD_TITLE = 8             -- our header's title in the list (PAD in the tracker's file)
+local WIDGET_TOP = 40           -- a widget starting this near the list's top moves it down
+local WIDGET_GAP = 3            -- and the space under it, as Blizzard leaves above it
 local DOCK_L = 18               -- a docked tracker's inset: its scenario box looks centered
 local POPUP_TEMPLATE = "AutoQuestPopUpBlockTemplate"
 
@@ -476,15 +478,24 @@ end
 -- How far the kept frames reach into the list's area from its top edge, 0
 -- while they do not (or in Unlock Mode, which shows the whole area).
 local function Push(frame)
-    if EllesmereUI._unlockActive or not uL then return 0 end
+    if EllesmereUI._unlockActive then return 0 end
+    -- Blizzard's widgets under the minimap are no part of its tracker, but may stand on the list.
+    local wL, wR, wT, wB = Rect(_G.UIWidgetBelowMinimapContainerFrame)
+    if wL and wT - wB < 2 then wL = nil end
+    if not (uL or wL) then return 0 end
     local l, r = frame:GetLeft(), frame:GetRight()
     local _, top = AreaStart(frame)
     if not (l and r and top) then return 0 end
     local s = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
     l, r = l * s, r * s
     local area = EQT.Cfg("customMaxHeight") or 450
-    if uL >= r or uR <= l or uB >= top or uT <= top - area then return 0 end
-    return math.max(0, math.min(math.floor(top - uB + GAP + 0.5), area))
+    local push = 0
+    if uL and uL < r and uR > l and uB < top and uT > top - area then push = top - uB + GAP end
+    -- Only at the list's top: one further down leaves no room for the list under it.
+    if wL and wL < r and wR > l and wB < top and wT > top - WIDGET_TOP then
+        push = math.max(push, top - wB + WIDGET_GAP)
+    end
+    return math.min(math.floor(push + 0.5), area)
 end
 
 -------------------------------------------------------------------------------
@@ -785,6 +796,7 @@ function EQT.InitRetail()
     end
     Watch(_G.ScenarioObjectiveTracker, true)
     Watch(_G.UIWidgetObjectiveTracker, true)
+    Watch(_G.UIWidgetBelowMinimapContainerFrame)
     Watch(_G.BonusObjectiveTracker)
     Watch(_G.WorldQuestObjectiveTracker)
     -- A list linked to another element in Unlock Mode: the link owns its spot,
